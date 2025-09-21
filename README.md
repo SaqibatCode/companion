@@ -1,36 +1,137 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Private Companion (Local Next.js + Ollama + ElevenLabs TTS)
 
-## Getting Started
+A simple, private companion chat app:
 
-First, run the development server:
+* **LLM**: runs locally via **Ollama** (default: `llama3.1:8b`)
+* **Frontend**: **Next.js (App Router)**
+* **Voice**: optional **ElevenLabs** Text-to-Speech (choose voices)
+* **Mic**: browser Speech-to-Text (Web Speech API)
 
+> Public-safe prompts by default (friendly/flirty/spicy are SFW).
+> Your personal, spicier prompts should live in a private branch or `.env` (not committed).
+
+---
+
+## 1) Prerequisites
+
+* **Node.js 18+** (20+ recommended)
+* **pnpm** or **npm**
+* **Ollama** installed: [https://ollama.com/download](https://ollama.com/download)
+* (Optional) **NVIDIA GPU** with recent drivers for faster inference
+* (Optional) **ElevenLabs** account + API key for realistic TTS
+
+---
+
+## 2) Clone & Install
+    
 ```bash
-npm run dev
+git clone <your-repo-url>
+cd <repo-folder>
+# choose one:
+pnpm install
 # or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 3) Models (Ollama)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install at least one local model (default used by the app is `llama3.1:8b`):
 
-## Learn More
+```bash
+ollama pull llama3.1:8b
+# optional faster/smaller alternatives:
+# ollama pull qwen2.5:7b
+# ollama pull phi3:3.8b
+```
 
-To learn more about Next.js, take a look at the following resources:
+Run (service usually starts automatically):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+ollama serve
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Check it’s working:
 
-## Deploy on Vercel
+```bash
+ollama run llama3.1:8b -p "hello"
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+> If you’re on Windows + NVIDIA, Ollama should auto-use CUDA.
+> You can verify during a chat with `nvidia-smi`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 4) Environment Variables
+
+Create **`.env.local`** in the project root:
+
+```env
+# Where your local Ollama listens (default)
+OLLAMA_HOST=http://127.0.0.1:11434
+
+# Default model to ask (fallback if not passed from UI)
+OLLAMA_MODEL=llama3.1:8b
+
+# Optional: enable ElevenLabs TTS (leave empty to disable voice)
+ELEVENLABS_API_KEY=your_elevenlabs_key_here
+```
+
+> Tip: don’t commit `.env.local`.
+
+---
+
+## 5) Run Dev Server
+
+```bash
+# choose one:
+pnpm dev
+# or
+npm run dev
+```
+
+Open: [http://localhost:3000](http://localhost:3000)
+
+* Type messages, or click **🎙️ Speak** to dictate.
+* Pick **mode** (Friendly / Flirty / Spicy — all SFW).
+* Pick **voice** (if ElevenLabs is configured).
+
+---
+
+## 6) Where Things Live
+
+* **App UI**: `src/app/components/Chat.tsx`
+
+  * Mic (STT), voice dropdown, and the **single-call TTS** after each reply.
+* **LLM API**: `src/app/api/chat/route.ts`
+
+  * Streams tokens from Ollama (`/api/chat` on Ollama).
+* **TTS API**: `src/app/api/tts/route.ts`
+
+  * Proxies your text to ElevenLabs and returns `audio/mpeg`.
+* **Prompts**: `src/app/lib/prompts.ts`
+
+  * Clean, public-safe defaults.
+
+---
+
+## 7) ElevenLabs (optional but recommended)
+
+1. Put your **API key** in `.env.local` as `ELEVENLABS_API_KEY`.
+2. Get a **voice\_id** from ElevenLabs dashboard.
+3. Update `Chat.tsx` `VOICES` array with your preferred voices.
+
+---
+
+## 8) Notes
+
+* First-time inference may take a few seconds (cold start).
+* Smaller models = faster replies.
+* ElevenLabs has request limits — app is set to only call once per assistant reply.
+
+---
+
+## License
+
+MIT — build and share responsibly.
